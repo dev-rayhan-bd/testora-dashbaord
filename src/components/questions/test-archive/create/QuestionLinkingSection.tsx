@@ -167,7 +167,14 @@ export default function QuestionLinkingSection({
                         className="h-3.5 w-3.5 accent-[#2f86d8]"
                       />
                     </td>
-                    <td className="px-3 py-2 font-semibold text-[#2f86d8]">{row._id.slice(-6).toUpperCase()}</td>
+                    <td className="px-3 py-2 font-semibold text-[#2f86d8]">
+                      <div>{row._id.slice(-6).toUpperCase()}</div>
+                      {row.order !== undefined && row.order !== null && (
+                        <span className="mt-0.5 inline-flex items-center rounded bg-[#eef4ff] px-1 py-0.2 text-[9px] font-bold text-[#2563eb] border border-[#cbdffc]">
+                          #{row.order}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-3 py-2 max-w-64">
                       <div className="line-clamp-2 font-medium text-[#2d4256] leading-snug">
                         <MathRenderer text={row.questionText} inline />

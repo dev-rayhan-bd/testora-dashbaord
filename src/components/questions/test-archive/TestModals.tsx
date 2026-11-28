@@ -630,7 +630,14 @@ export function ViewTestQuestionsModal({ open, testId, onClose }: ViewTestProps)
               >
                 <div className="flex flex-col gap-2 border-b border-[#e6edf5] pb-2 mb-3">
                   <div className="flex items-center justify-between text-[#859cb0]">
-                    <span className="font-bold text-[#2f4256] text-sm">Question {idx + 1}</span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#2f4256] text-sm">Question {idx + 1}</span>
+                      {q.order !== undefined && q.order !== null && (
+                        <span className="rounded bg-[#eef4ff] border border-[#cbdffc] px-1.5 py-0.5 text-[10px] font-bold text-[#2563eb]">
+                          Order #{q.order}
+                        </span>
+                      )}
+                    </div>
                     <div className="flex gap-1.5">
                       <span className="rounded bg-[#edf4fe] px-1.5 py-0.5 border border-[#c6def8] text-[10px] font-bold uppercase text-[#2563eb]">{q.examType}</span>
                       <span className="rounded bg-white px-1.5 py-0.5 border text-[10px] font-bold text-[#4f6d87]">{q.year}</span>

@@ -103,6 +103,11 @@ function SingleQuestionModal({
               {question.examType}
             </span>
             <span className="text-xs font-semibold text-[#8299af]">Year {question.year}</span>
+            {question.order !== undefined && question.order !== null && (
+              <span className="rounded-md border border-[#cbdffc] bg-[#eef4ff] px-2 py-0.5 text-[11px] font-bold text-[#2563eb]">
+                Order: #{question.order}
+              </span>
+            )}
             {/* Subject Badge */}
             {((typeof question.subject === "object" ? (question.subject as any)?.nameInEnglish || question.subject?.name : null) || question.subjectName) && (
               <span className="rounded-md border border-[#cbe1f5] bg-[#edf5fc] px-2 py-0.5 text-[11px] font-bold text-[#2563eb]">
@@ -827,8 +832,17 @@ export default function QuestionBankPage() {
                         />
                       </td>
 
-                      {/* 1. SL */}
-                      <td className="px-3.5 py-3 font-semibold text-[#8ca0b3]">{sl}</td>
+                      {/* 1. SL & ORDER */}
+                      <td className="px-3.5 py-3 whitespace-nowrap">
+                        <div className="flex flex-col">
+                          <span className="font-semibold text-[#8ca0b3]">{sl}</span>
+                          {q.order !== undefined && q.order !== null && (
+                            <span className="mt-0.5 inline-flex w-fit items-center rounded bg-[#eef4ff] px-1.5 py-0.5 text-[10px] font-bold text-[#2563eb] border border-[#cbdffc]">
+                              #{q.order}
+                            </span>
+                          )}
+                        </div>
+                      </td>
 
                       {/* 2. EXAM TYPE */}
                       <td className="px-3.5 py-3 whitespace-nowrap">

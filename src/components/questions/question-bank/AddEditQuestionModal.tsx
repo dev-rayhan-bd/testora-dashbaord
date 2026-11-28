@@ -69,6 +69,12 @@ function QuestionModalDialog({
   // Form State
   const [examType, setExamType] = useState<string>(() => (questionToEdit?.examType || "matura").toLowerCase());
   const [year, setYear] = useState<number>(() => questionToEdit?.year || new Date().getFullYear());
+  const [order, setOrder] = useState<string>(() => {
+    if (questionToEdit?.order !== undefined && questionToEdit?.order !== null) {
+      return String(questionToEdit.order);
+    }
+    return "";
+  });
   const [questionText, setQuestionText] = useState(() => questionToEdit?.questionText || "");
   const [options, setOptions] = useState<any[]>(() => {
     if (questionToEdit?.options && questionToEdit.options.length > 0) {
@@ -381,9 +387,18 @@ function QuestionModalDialog({
   };
 
   const buildCurrentPayload = () => {
+    const parsedOrder = order.trim() !== "" ? Number(order.trim()) : null;
+    const finalOrder =
+      parsedOrder !== null && !isNaN(parsedOrder)
+        ? parsedOrder
+        : isEditing
+          ? null
+          : undefined;
+
     const payload: any = {
       examType,
       year,
+      ...(finalOrder !== undefined ? { order: finalOrder } : {}),
       questionText: questionText.trim(),
       options: options.map((o) => ({ text: o.text.trim() })),
       correctOptionIndex,
@@ -418,6 +433,7 @@ function QuestionModalDialog({
     setOptions([{ text: "" }, { text: "" }, { text: "" }, { text: "" }]);
     setCorrectOptionIndex(0);
     setExplanation("");
+    setOrder("");
     handleRemoveImage();
     handleRemoveExplanationImage();
   };
@@ -470,6 +486,7 @@ function QuestionModalDialog({
           faculty: finalDrafts[0].faculty,
           departments: finalDrafts[0].departments,
           passage: finalDrafts[0].passage,
+          ...(finalDrafts[0].order !== undefined ? { order: finalDrafts[0].order } : {}),
         };
 
         if (payloadQuestions.length === 1) {
@@ -689,6 +706,24 @@ function QuestionModalDialog({
                 </div>
               </>
             )}
+          </div>
+
+          {/* Question Order Configuration */}
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#4f6d87]">
+              Question Order (Optional)
+            </label>
+            <input
+              type="number"
+              step="any"
+              value={order}
+              onChange={(e) => setOrder(e.target.value)}
+              placeholder="e.g. 1, 2, or 5.5 to insert between 5 & 6"
+              className="h-9 w-full rounded-lg border border-[#dce7f2] bg-[#f8fbff] px-3 text-xs font-medium text-[#3f5f7a] outline-none transition-colors placeholder:text-[#9ab0c3] focus:border-[#7fb3e8] focus:bg-white"
+            />
+            <p className="mt-1 text-[11px] text-[#8ea1b5]">
+              Leave empty to keep default insertion order. Use decimals (e.g., 5.5) to insert between two existing questions.
+            </p>
           </div>
 
           {draftQuestions.length > 0 && !isEditing && (

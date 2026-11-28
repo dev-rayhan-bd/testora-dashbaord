@@ -43,6 +43,7 @@ export interface QuestionListItem {
   _id: string;
   examType: string;
   year: number;
+  order?: number | null;
   questionText: string;
   questionImageUrl?: string | null;
   options: QuestionOption[];
@@ -81,6 +82,7 @@ export interface SingleQuestionResponse {
   questionId?: string;
   examType: string;
   year: number;
+  order?: number | null;
   questionText: string;
   questionImageUrl: string | null;
   options: QuestionOption[];
@@ -127,6 +129,7 @@ export interface QuestionListParams {
 export interface CreateQuestionPayload {
   examType: string;
   year: number;
+  order?: number | null;
   questionText?: string;
   options?: QuestionOption[];
   correctOptionIndex?: number;
@@ -152,6 +155,7 @@ export interface UpdateQuestionPayload {
   questionId: string;
   examType?: string;
   year?: number;
+  order?: number | null;
   questionText?: string;
   options?: QuestionOption[];
   correctOptionIndex?: number;
@@ -521,6 +525,9 @@ function buildQuestionFormData(payload: CreateQuestionPayload | UpdateQuestionPa
   if (payload.passage) formData.append("passage", payload.passage);
   if (payload.explanation) formData.append("explanation", payload.explanation);
   if (payload.isMandatory !== undefined) formData.append("isMandatory", String(payload.isMandatory));
+  if (payload.order !== undefined) {
+    formData.append("order", payload.order === null ? "" : String(payload.order));
+  }
   
   if (payload.question_image) {
     if (Array.isArray(payload.question_image)) {
