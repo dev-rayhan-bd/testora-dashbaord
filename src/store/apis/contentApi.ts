@@ -4,14 +4,24 @@ import type { ApiEnvelope } from "./authApi";
 export interface ContentData {
   _id?: string;
   type: string;
+  title?: string;
   content: string;
+  titleInEnglish?: string;
+  contentInEnglish?: string;
+  titleInAlbanian?: string;
+  contentInAlbanian?: string;
   createdAt?: string;
   updatedAt?: string;
 }
 
 export interface CreateOrUpdateContentRequest {
   type: string;
-  content: string;
+  title?: string;
+  content?: string;
+  titleInEnglish?: string;
+  contentInEnglish?: string;
+  titleInAlbanian?: string;
+  contentInAlbanian?: string;
 }
 
 export const contentApi = baseApi.injectEndpoints({

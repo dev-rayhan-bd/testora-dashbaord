@@ -27,6 +27,7 @@ type FormState = {
   access: string;
   status: string;
   totalQuestions: string;
+  durationMinutes: string;
   questionIds: string[];
 };
 
@@ -42,6 +43,7 @@ const initialState: FormState = {
   access: "Premium",
   status: "Draft",
   totalQuestions: "100",
+  durationMinutes: "",
   questionIds: [],
 };
 
@@ -78,12 +80,16 @@ export default function CreateTestPage() {
       "Entrance Exam": "provime",
     };
     
+    const parsedDuration = form.durationMinutes.trim() !== "" ? Number(form.durationMinutes.trim()) : null;
+    const finalDuration = parsedDuration !== null && !isNaN(parsedDuration) && parsedDuration > 0 ? parsedDuration : undefined;
+
     try {
       await createTest({
         title: form.testTitle,
         testCode: `TEST-${Date.now().toString().slice(-6)}`, // Auto generate or take from form if exists
         examType: examTypeMap[form.category] || "matura",
         year: Number(form.year),
+        durationMinutes: finalDuration,
         testType: form.testType.toLowerCase(),
         access: form.access.toLowerCase(),
         status: status.toLowerCase(),

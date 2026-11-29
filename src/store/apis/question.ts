@@ -192,6 +192,7 @@ export interface TestArchiveItem {
   testType: string;
   examType: string;
   year: number;
+  durationMinutes?: number | null;
   totalQuestions?: number;
   questionIds?: string[];
   access: string;
@@ -232,6 +233,7 @@ export interface CreateTestPayload {
   testCode: string;
   examType: string;
   year: number;
+  durationMinutes?: number | null;
   testType: "official" | "additional" | string;
   access: "free" | "premium" | string;
   status?: "published" | "draft" | "hidden" | string;

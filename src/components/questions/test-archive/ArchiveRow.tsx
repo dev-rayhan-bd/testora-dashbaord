@@ -87,7 +87,7 @@ export default function ArchiveRow({
       {/* 2. Title & Test Code */}
       <td className="max-w-[240px] px-4 py-3">
         <div className="font-semibold text-[#29425a] line-clamp-1">{row.title}</div>
-        <div className="mt-1 flex items-center gap-1.5">
+        <div className="mt-1 flex items-center gap-1.5 flex-wrap">
           <span className="inline-flex items-center gap-1 rounded bg-[#eef4fb] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#2d6fa8]">
             {row.testCode || "NO-CODE"}
             <button
@@ -99,6 +99,11 @@ export default function ArchiveRow({
               {copied ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
             </button>
           </span>
+          {row.durationMinutes ? (
+            <span className="inline-flex items-center gap-1 rounded bg-[#fff8eb] border border-[#fde8c2] px-1.5 py-0.5 font-medium text-[10px] text-[#b45309]">
+              ⏱ {row.durationMinutes} min
+            </span>
+          ) : null}
         </div>
       </td>
 

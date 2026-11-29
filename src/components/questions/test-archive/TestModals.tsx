@@ -67,6 +67,12 @@ function CreateEditTestDialog({
   const [testType, setTestType] = useState<string>(() => testToEdit?.testType || "official");
   const [access, setAccess] = useState<string>(() => testToEdit?.access || "free");
   const [status, setStatus] = useState<string>(() => testToEdit?.status || "published");
+  const [durationMinutes, setDurationMinutes] = useState<string>(() => {
+    if (testToEdit?.durationMinutes !== undefined && testToEdit?.durationMinutes !== null) {
+      return String(testToEdit.durationMinutes);
+    }
+    return "";
+  });
   const [subject, setSubject] = useState<string>(() => {
     if (!testToEdit) return "";
     const subj = (testToEdit as unknown as { subject?: string | { _id?: string } })?.subject;
@@ -87,6 +93,10 @@ function CreateEditTestDialog({
   useEffect(() => {
     if (isEditing && testData?.data) {
       const responseData = testData.data as any;
+      const testObj = responseData?.test || responseData;
+      if (testObj?.durationMinutes !== undefined && testObj?.durationMinutes !== null) {
+        setDurationMinutes(String(testObj.durationMinutes));
+      }
       const fetchedQuestions = responseData?.questions || responseData?.test?.questions || [];
       const qIds = fetchedQuestions.map((q: any) => q._id || q);
       setQuestionIds(qIds);
@@ -105,6 +115,14 @@ function CreateEditTestDialog({
       return;
     }
 
+    const parsedDuration = durationMinutes.trim() !== "" ? Number(durationMinutes.trim()) : null;
+    const finalDuration =
+      parsedDuration !== null && !isNaN(parsedDuration) && parsedDuration > 0
+        ? parsedDuration
+        : isEditing
+          ? null
+          : undefined;
+
     try {
       if (isEditing && testToEdit) {
         await updateTest({
@@ -113,6 +131,7 @@ function CreateEditTestDialog({
           testCode: testCode.trim().toUpperCase(),
           examType,
           year,
+          durationMinutes: finalDuration,
           testType,
           access,
           status,
@@ -127,6 +146,7 @@ function CreateEditTestDialog({
           testCode: testCode.trim().toUpperCase(),
           examType,
           year,
+          ...(finalDuration !== undefined ? { durationMinutes: finalDuration } : {}),
           testType,
           access,
           status,
@@ -306,6 +326,23 @@ function CreateEditTestDialog({
                 </select>
               </div>
             )}
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-[#4f6d87]">
+              Exam Duration (minutes)
+            </label>
+            <input
+              type="number"
+              min={1}
+              value={durationMinutes}
+              onChange={(e) => setDurationMinutes(e.target.value)}
+              placeholder="e.g. 90"
+              className="h-9 w-full rounded-lg border border-[#dce7f2] bg-[#f8fbff] px-3 text-xs text-[#3f5f7a] outline-none transition-colors placeholder:text-[#9ab0c3] focus:border-[#7fb3e8] focus:bg-white"
+            />
+            <p className="mt-1 text-[11px] text-[#8ea1b5]">
+              Set the total duration in minutes for Timed Exam Simulation. Leave empty to default to 1 minute per question.
+            </p>
           </div>
 
           <div className="mt-4 pt-4 border-t border-[#e6edf5]">

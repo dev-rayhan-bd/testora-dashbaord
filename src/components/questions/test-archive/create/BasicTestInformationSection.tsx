@@ -20,6 +20,7 @@ type BasicInfoState = {
   access: string;
   status: string;
   totalQuestions: string;
+  durationMinutes?: string;
 };
 
 type Props = {
@@ -201,6 +202,21 @@ export default function BasicTestInformationSection({ data, onChange }: Props) {
             className={inputClass}
             placeholder="e.g. 100"
           />
+        </div>
+
+        <div className="md:col-span-2">
+          <label className="mb-1 block text-xs font-medium text-[#587189]">Exam Duration (minutes)</label>
+          <input
+            type="number"
+            min={1}
+            value={data.durationMinutes ?? ""}
+            onChange={(e) => onChange("durationMinutes", e.target.value)}
+            className={inputClass}
+            placeholder="e.g. 90"
+          />
+          <p className="mt-1 text-[11px] text-[#8ea1b5]">
+            Set the total duration in minutes for Timed Exam Simulation. Leave empty to default to 1 minute per question.
+          </p>
         </div>
       </div>
     </section>
