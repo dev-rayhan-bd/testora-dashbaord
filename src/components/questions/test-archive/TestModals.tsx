@@ -67,12 +67,9 @@ function CreateEditTestDialog({
   const [testType, setTestType] = useState<string>(() => testToEdit?.testType || "official");
   const [access, setAccess] = useState<string>(() => testToEdit?.access || "free");
   const [status, setStatus] = useState<string>(() => testToEdit?.status || "published");
-  const [durationMinutes, setDurationMinutes] = useState<string>(() => {
-    if (testToEdit?.durationMinutes !== undefined && testToEdit?.durationMinutes !== null) {
-      return String(testToEdit.durationMinutes);
-    }
-    return "";
-  });
+  const [durationMinutes, setDurationMinutes] = useState<string>(() =>
+    testToEdit?.durationMinutes == null ? "" : String(testToEdit.durationMinutes)
+  );
   const [subject, setSubject] = useState<string>(() => {
     if (!testToEdit) return "";
     const subj = (testToEdit as unknown as { subject?: string | { _id?: string } })?.subject;
@@ -94,8 +91,12 @@ function CreateEditTestDialog({
     if (isEditing && testData?.data) {
       const responseData = testData.data as any;
       const testObj = responseData?.test || responseData;
-      if (testObj?.durationMinutes !== undefined && testObj?.durationMinutes !== null) {
-        setDurationMinutes(String(testObj.durationMinutes));
+      // Mirror the persisted value, including a cleared (null) duration.
+      // Only skip when the field is absent from the payload entirely.
+      if (testObj && "durationMinutes" in testObj) {
+        setDurationMinutes(
+          testObj.durationMinutes == null ? "" : String(testObj.durationMinutes)
+        );
       }
       const fetchedQuestions = responseData?.questions || responseData?.test?.questions || [];
       const qIds = fetchedQuestions.map((q: any) => q._id || q);
@@ -115,13 +116,18 @@ function CreateEditTestDialog({
       return;
     }
 
-    const parsedDuration = durationMinutes.trim() !== "" ? Number(durationMinutes.trim()) : null;
-    const finalDuration =
-      parsedDuration !== null && !isNaN(parsedDuration) && parsedDuration > 0
-        ? parsedDuration
-        : isEditing
-          ? null
-          : undefined;
+    // Exam duration is optional: empty means the test is Untimed-only.
+    // It is never derived from the linked questions.
+    const rawDuration = durationMinutes.trim();
+    if (rawDuration !== "" && !/^\d+$/.test(rawDuration)) {
+      toast.error("Exam Duration must be a positive whole number of minutes");
+      return;
+    }
+    const finalDuration = rawDuration !== "" ? Number(rawDuration) : null;
+    if (finalDuration !== null && finalDuration < 1) {
+      toast.error("Exam Duration must be at least 1 minute");
+      return;
+    }
 
     try {
       if (isEditing && testToEdit) {
@@ -146,7 +152,7 @@ function CreateEditTestDialog({
           testCode: testCode.trim().toUpperCase(),
           examType,
           year,
-          ...(finalDuration !== undefined ? { durationMinutes: finalDuration } : {}),
+          durationMinutes: finalDuration,
           testType,
           access,
           status,
@@ -335,13 +341,14 @@ function CreateEditTestDialog({
             <input
               type="number"
               min={1}
+              step={1}
               value={durationMinutes}
               onChange={(e) => setDurationMinutes(e.target.value)}
               placeholder="e.g. 90"
               className="h-9 w-full rounded-lg border border-[#dce7f2] bg-[#f8fbff] px-3 text-xs text-[#3f5f7a] outline-none transition-colors placeholder:text-[#9ab0c3] focus:border-[#7fb3e8] focus:bg-white"
             />
             <p className="mt-1 text-[11px] text-[#8ea1b5]">
-              Set the total duration in minutes for Timed Exam Simulation. Leave empty to default to 1 minute per question.
+              Leave empty to allow Untimed simulation only.
             </p>
           </div>
 

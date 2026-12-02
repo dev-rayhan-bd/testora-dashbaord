@@ -80,8 +80,16 @@ export default function CreateTestPage() {
       "Entrance Exam": "provime",
     };
     
-    const parsedDuration = form.durationMinutes.trim() !== "" ? Number(form.durationMinutes.trim()) : null;
-    const finalDuration = parsedDuration !== null && !isNaN(parsedDuration) && parsedDuration > 0 ? parsedDuration : undefined;
+    // Exam duration is optional: empty means the test is Untimed-only.
+    // It is never derived from the linked questions.
+    const rawDuration = form.durationMinutes.trim();
+    if (rawDuration !== "" && !/^\d+$/.test(rawDuration)) {
+      return toast.error("Exam Duration must be a positive whole number of minutes");
+    }
+    const finalDuration = rawDuration !== "" ? Number(rawDuration) : null;
+    if (finalDuration !== null && finalDuration < 1) {
+      return toast.error("Exam Duration must be at least 1 minute");
+    }
 
     try {
       await createTest({

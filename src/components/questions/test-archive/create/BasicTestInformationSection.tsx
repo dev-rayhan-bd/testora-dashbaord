@@ -209,13 +209,14 @@ export default function BasicTestInformationSection({ data, onChange }: Props) {
           <input
             type="number"
             min={1}
+            step={1}
             value={data.durationMinutes ?? ""}
             onChange={(e) => onChange("durationMinutes", e.target.value)}
             className={inputClass}
             placeholder="e.g. 90"
           />
           <p className="mt-1 text-[11px] text-[#8ea1b5]">
-            Set the total duration in minutes for Timed Exam Simulation. Leave empty to default to 1 minute per question.
+            Leave empty to allow Untimed simulation only.
           </p>
         </div>
       </div>
