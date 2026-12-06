@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
+
+const MAX_PASSAGE_IMAGE_BYTES = 5 * 1024 * 1024;
 import { toast } from "sonner";
 
 interface Props {
@@ -84,14 +86,20 @@ function PassageModalDialog({
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    if (e.dataTransfer.files?.[0]) {
-      const file = e.dataTransfer.files[0];
-      if (file.type.startsWith("image/")) {
-        setPassageImage(file);
-      } else {
-        toast.error("Please drop an image file (PNG, JPG, WebP)");
-      }
+    pickImage(e.dataTransfer.files?.[0]);
+  };
+
+  const pickImage = (file: File | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please choose an image file (PNG, JPG, WebP)");
+      return;
     }
+    if (file.size > MAX_PASSAGE_IMAGE_BYTES) {
+      toast.error("Passage image must be 5MB or smaller");
+      return;
+    }
+    setPassageImage(file);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -117,6 +125,8 @@ function PassageModalDialog({
           title: title.trim(),
           content: content.trim(),
           passage_image: passageImage || undefined,
+          // Section 14.3: the admin removed the stored image and didn't pick a new one.
+          removePassageImage: !!passage.passageImageUrl && !passageImage && !existingImageUrl,
         }).unwrap();
         toast.success("Passage updated successfully");
       } else {
@@ -228,9 +238,8 @@ function PassageModalDialog({
                 accept="image/*"
                 id="passage_img_input"
                 onChange={(e) => {
-                  if (e.target.files?.[0]) {
-                    setPassageImage(e.target.files[0]);
-                  }
+                  pickImage(e.target.files?.[0]);
+                  e.target.value = ""; // allow re-picking the same file
                 }}
                 className="sr-only"
               />

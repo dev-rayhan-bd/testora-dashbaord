@@ -36,7 +36,8 @@ export interface MetaFiltersData {
 
 export interface QuestionOption {
   text: string;
-  imageUrl?: string;
+  /** On update: omit to keep the existing image, `null` to remove it (Section 14.3). */
+  imageUrl?: string | null;
 }
 
 export interface QuestionListItem {
@@ -153,6 +154,10 @@ export interface CreateQuestionPayload {
 
 export interface UpdateQuestionPayload {
   questionId: string;
+  /** Section 14.3: delete the stored question image (ignored when a new file is sent). */
+  removeQuestionImage?: boolean;
+  /** Section 14.3: delete the stored explanation image (ignored when a new file is sent). */
+  removeExplanationImage?: boolean;
   examType?: string;
   year?: number;
   order?: number | null;
@@ -304,6 +309,8 @@ export interface UpdatePassagePayload {
   title?: string;
   content?: string;
   passage_image?: File | null;
+  /** Section 14.3: delete the stored passage image (ignored when a new file is sent). */
+  removePassageImage?: boolean;
 }
 
 export interface SubjectItem {
@@ -545,25 +552,55 @@ function buildQuestionFormData(payload: CreateQuestionPayload | UpdateQuestionPa
   if (payload.option_d_image) formData.append("option_d_image", payload.option_d_image);
   if (payload.explanation_image) formData.append("explanation_image", payload.explanation_image);
 
+  // Section 14.3: explicit removal of stored images on update.
+  const removal = payload as Partial<UpdateQuestionPayload>;
+  if (removal.removeQuestionImage && !payload.question_image) {
+    formData.append("removeQuestionImage", "true");
+  }
+  if (removal.removeExplanationImage && !payload.explanation_image) {
+    formData.append("removeExplanationImage", "true");
+  }
+
   if (payload.questions) formData.append("questions", JSON.stringify(payload.questions));
 
   return formData;
 }
 
-function buildPassageFormData(payload: CreatePassagePayload | UpdatePassagePayload) {
+function buildPassageFormData(payload: CreatePassagePayload | Omit<UpdatePassagePayload, "passageId">) {
   const formData = new FormData();
+  const removeImage =
+    "removePassageImage" in payload && !!payload.removePassageImage && !payload.passage_image;
   formData.append(
     "data",
     JSON.stringify({
       passageCode: payload.passageCode,
       title: payload.title,
       content: payload.content,
+      ...(removeImage ? { removePassageImage: true } : {}),
     })
   );
   if (payload.passage_image) {
     formData.append("passage_image", payload.passage_image);
+  } else if (removeImage) {
+    // Section 14.3: also sent as a top-level field, as the backend accepts either.
+    formData.append("removePassageImage", "true");
   }
   return formData;
+}
+
+/**
+ * Wait for a mutation: `null` when it failed (so caches are left untouched), otherwise the
+ * entity the backend returned in `data` (may be undefined if the response omits it).
+ */
+async function settled<T>(
+  queryFulfilled: Promise<{ data: ApiEnvelope<T> }>
+): Promise<{ saved: T | undefined } | null> {
+  try {
+    const { data } = await queryFulfilled;
+    return { saved: data?.data ?? undefined };
+  } catch {
+    return null;
+  }
 }
 
 export const questionApi = baseApi.injectEndpoints({
@@ -601,6 +638,19 @@ export const questionApi = baseApi.injectEndpoints({
         method: "PATCH",
         body: buildQuestionFormData(payload as CreateQuestionPayload),
       }),
+      // Adopt the image URLs the backend returns (or null when removed) in cached lists.
+      async onQueryStarted({ questionId }, { dispatch, getState, queryFulfilled }) {
+        const saved = (await settled(queryFulfilled))?.saved;
+        if (!saved) return;
+        for (const args of questionApi.util.selectCachedArgsForQuery(getState(), "getQuestions")) {
+          dispatch(
+            questionApi.util.updateQueryData("getQuestions", args, (draft) => {
+              const item = draft.data?.find((q) => q._id === questionId);
+              if (item) Object.assign(item, saved);
+            })
+          );
+        }
+      },
       invalidatesTags: ["Questions"],
     }),
     updateQuestionStatus: builder.mutation<
@@ -683,6 +733,24 @@ export const questionApi = baseApi.injectEndpoints({
         method: "PATCH",
         body: payload,
       }),
+      // Section 9.2: once the PATCH succeeds, write the saved durationMinutes (or null) into
+      // cached archive lists so reopening Edit Test shows it immediately; then refetch.
+      async onQueryStarted({ testId, ...payload }, { dispatch, getState, queryFulfilled }) {
+        const result = await settled(queryFulfilled);
+        if (!result) return;
+        const patch: Partial<TestArchiveItem> = {
+          ...("durationMinutes" in payload ? { durationMinutes: payload.durationMinutes ?? null } : {}),
+          ...(result.saved ?? {}),
+        };
+        for (const args of questionApi.util.selectCachedArgsForQuery(getState(), "getTestArchive")) {
+          dispatch(
+            questionApi.util.updateQueryData("getTestArchive", args, (draft) => {
+              const item = draft.data?.find((t) => t._id === testId);
+              if (item) Object.assign(item, patch);
+            })
+          );
+        }
+      },
       invalidatesTags: ["Questions"],
     }),
     updateTestStatus: builder.mutation<
@@ -781,8 +849,22 @@ export const questionApi = baseApi.injectEndpoints({
       query: ({ passageId, ...payload }) => ({
         url: `/admin/questions/passage/${passageId}`,
         method: "PATCH",
-        body: buildPassageFormData(payload as CreatePassagePayload),
+        body: buildPassageFormData(payload),
       }),
+      // Write the server's copy (new passageImageUrl, or null when removed) into cached
+      // lists so a reopened modal never shows a stale image; invalidation then refetches.
+      async onQueryStarted({ passageId }, { dispatch, getState, queryFulfilled }) {
+        const saved = (await settled(queryFulfilled))?.saved;
+        if (!saved) return;
+        for (const args of questionApi.util.selectCachedArgsForQuery(getState(), "getPassages")) {
+          dispatch(
+            questionApi.util.updateQueryData("getPassages", args, (draft) => {
+              const item = draft.data?.find((p) => p._id === passageId);
+              if (item) Object.assign(item, saved);
+            })
+          );
+        }
+      },
       invalidatesTags: ["Questions"],
     }),
     togglePassageStatus: builder.mutation<ApiEnvelope<PassageItem>, string>({

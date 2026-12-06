@@ -339,11 +339,13 @@ function CreateEditTestDialog({
               Exam Duration (minutes)
             </label>
             <input
-              type="number"
-              min={1}
-              step={1}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="off"
               value={durationMinutes}
-              onChange={(e) => setDurationMinutes(e.target.value)}
+              // Digits only: no decimals, signs or exponents; "0" is rejected on submit.
+              onChange={(e) => setDurationMinutes(e.target.value.replace(/\D/g, ""))}
               placeholder="e.g. 90"
               className="h-9 w-full rounded-lg border border-[#dce7f2] bg-[#f8fbff] px-3 text-xs text-[#3f5f7a] outline-none transition-colors placeholder:text-[#9ab0c3] focus:border-[#7fb3e8] focus:bg-white"
             />

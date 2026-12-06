@@ -23,6 +23,11 @@ import { toast } from "sonner";
 import MathRenderer from "@/components/common/MathRenderer";
 import MathToolbar from "@/components/common/MathToolbar";
 
+// Section 14.3 upload limits.
+const MAX_QUESTION_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_EXPLANATION_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_OPTION_IMAGE_BYTES = 2 * 1024 * 1024;
+
 interface Props {
   open: boolean;
   questionToEdit: QuestionListItem | null;
@@ -265,16 +270,22 @@ function QuestionModalDialog({
   const handleOptionImageChange = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error(`Option ${String.fromCharCode(65 + index)} image exceeds 5MB`);
+      e.target.value = ""; // allow re-picking the same file
+      if (!file.type.startsWith("image/")) {
+        toast.error("Please upload an image file (PNG, JPG, WEBP)");
         return;
       }
+      if (file.size > MAX_OPTION_IMAGE_BYTES) {
+        toast.error(`Option ${String.fromCharCode(65 + index)} image exceeds 2MB`);
+        return;
+      }
+      const preview = createPreview(file);
       setOptions((prev) => {
         const next = [...prev];
         if (next[index].imageUrl && next[index].imageUrl.startsWith("blob:")) {
           URL.revokeObjectURL(next[index].imageUrl);
         }
-        next[index] = { ...next[index], imageFile: file, imageUrl: URL.createObjectURL(file) };
+        next[index] = { ...next[index], imageFile: file, imageUrl: preview };
         return next;
       });
     }
@@ -291,59 +302,92 @@ function QuestionModalDialog({
     });
   };
 
+  const createdBlobsRef = useRef<Set<string>>(new Set());
+  const createPreview = (file: File) => {
+    const url = URL.createObjectURL(file);
+    createdBlobsRef.current.add(url);
+    return url;
+  };
+
+  /** Validate a picked image; returns false (with a toast) when it can't be used. */
+  const acceptImage = (file: File, label: string, maxBytes: number) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please upload an image file (PNG, JPG, WEBP)");
+      return false;
+    }
+    if (file.size > maxBytes) {
+      toast.error(`${label} exceeds ${Math.round(maxBytes / (1024 * 1024))}MB`);
+      return false;
+    }
+    return true;
+  };
+
+  // Swap the preview, revoking the previous local blob URL so no stale preview lingers.
+  const replacePreview = (
+    setter: React.Dispatch<React.SetStateAction<string | null>>,
+    next: string | null
+  ) =>
+    setter((prev) => {
+      if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
+      return next;
+    });
+
+  const setQuestionImage = (file: File) => {
+    if (!acceptImage(file, "Question image", MAX_QUESTION_IMAGE_BYTES)) return;
+    setImageFile(file);
+    replacePreview(setImagePreview, createPreview(file));
+  };
+
+  const setExplanationImage = (file: File) => {
+    if (!acceptImage(file, "Explanation image", MAX_EXPLANATION_IMAGE_BYTES)) return;
+    setExplanationImageFile(file);
+    replacePreview(setExplanationImagePreview, createPreview(file));
+  };
+
   const handleFileDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      const file = e.dataTransfer.files[0];
-      if (file.type.startsWith("image/")) {
-        setImageFile(file);
-        setImagePreview(URL.createObjectURL(file));
-      } else {
-        toast.error("Please upload an image file (PNG, JPG, WEBP)");
-      }
-    }
+    const file = e.dataTransfer.files?.[0];
+    if (file) setQuestionImage(file);
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setImageFile(file);
-      setImagePreview(URL.createObjectURL(file));
-    }
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) setQuestionImage(file);
   };
 
   const handleRemoveImage = () => {
     setImageFile(null);
-    setImagePreview(null);
+    replacePreview(setImagePreview, null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleExplanationFileDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      const file = e.dataTransfer.files[0];
-      if (file.type.startsWith("image/")) {
-        setExplanationImageFile(file);
-        setExplanationImagePreview(URL.createObjectURL(file));
-      } else {
-        toast.error("Please upload an image file (PNG, JPG, WEBP)");
-      }
-    }
+    const file = e.dataTransfer.files?.[0];
+    if (file) setExplanationImage(file);
   };
 
   const handleExplanationFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setExplanationImageFile(file);
-      setExplanationImagePreview(URL.createObjectURL(file));
-    }
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) setExplanationImage(file);
   };
 
   const handleRemoveExplanationImage = () => {
     setExplanationImageFile(null);
-    setExplanationImagePreview(null);
+    replacePreview(setExplanationImagePreview, null);
     if (explanationFileInputRef.current) explanationFileInputRef.current.value = "";
   };
+
+  // Revoke every local preview URL this modal created once it closes.
+  useEffect(() => {
+    const blobs = createdBlobsRef.current;
+    return () => {
+      blobs.forEach((url) => URL.revokeObjectURL(url));
+      blobs.clear();
+    };
+  }, []);
 
   const validateForm = () => {
     if (!questionText.trim()) {
@@ -386,6 +430,17 @@ function QuestionModalDialog({
     return true;
   };
 
+  /**
+   * Option payload (Section 14.3). New file → sent as option_x_image, imageUrl omitted.
+   * Kept image → its stored URL. On edit, no image → imageUrl: null (removes a stored one).
+   */
+  const optionPayload = (o: { text: string; imageUrl?: string | null; imageFile?: File | null }) => {
+    const text = o.text.trim();
+    if (o.imageFile) return { text };
+    if (o.imageUrl && !o.imageUrl.startsWith("blob:")) return { text, imageUrl: o.imageUrl };
+    return isEditing ? { text, imageUrl: null } : { text };
+  };
+
   const buildCurrentPayload = () => {
     const parsedOrder = order.trim() !== "" ? Number(order.trim()) : null;
     const finalOrder =
@@ -400,7 +455,7 @@ function QuestionModalDialog({
       year,
       ...(finalOrder !== undefined ? { order: finalOrder } : {}),
       questionText: questionText.trim(),
-      options: options.map((o) => ({ text: o.text.trim() })),
+      options: options.map((o) => optionPayload(o)),
       correctOptionIndex,
       access,
       difficultyLevel,
@@ -414,6 +469,16 @@ function QuestionModalDialog({
       question_image: imageFile,
       explanation_image: explanationImageFile,
     };
+
+    // Section 14.3: tell the backend to delete stored images the admin removed.
+    if (isEditing && questionToEdit) {
+      if (questionToEdit.questionImageUrl && !imageFile && !imagePreview) {
+        payload.removeQuestionImage = true;
+      }
+      if (questionToEdit.explanationImageUrl && !explanationImageFile && !explanationImagePreview) {
+        payload.removeExplanationImage = true;
+      }
+    }
 
     if (options[0]?.imageFile) payload.option_a_image = options[0].imageFile;
     if (options[1]?.imageFile) payload.option_b_image = options[1].imageFile;

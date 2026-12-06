@@ -207,11 +207,13 @@ export default function BasicTestInformationSection({ data, onChange }: Props) {
         <div className="md:col-span-2">
           <label className="mb-1 block text-xs font-medium text-[#587189]">Exam Duration (minutes)</label>
           <input
-            type="number"
-            min={1}
-            step={1}
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="off"
             value={data.durationMinutes ?? ""}
-            onChange={(e) => onChange("durationMinutes", e.target.value)}
+            // Digits only: no decimals, signs or exponents; "0" is rejected on submit.
+            onChange={(e) => onChange("durationMinutes", e.target.value.replace(/\D/g, ""))}
             className={inputClass}
             placeholder="e.g. 90"
           />
