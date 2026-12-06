@@ -99,15 +99,6 @@ export default function ArchiveRow({
               {copied ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
             </button>
           </span>
-          {row.durationMinutes ? (
-            <span className="inline-flex items-center gap-1 rounded bg-[#fff8eb] border border-[#fde8c2] px-1.5 py-0.5 font-medium text-[10px] text-[#b45309]">
-              ⏱ {row.durationMinutes} min
-            </span>
-          ) : (
-            <span className="inline-flex items-center rounded border border-[#e2e8f0] bg-[#f8fafc] px-1.5 py-0.5 text-[10px] font-medium text-[#64748b]">
-              Untimed only
-            </span>
-          )}
         </div>
       </td>
 
@@ -168,6 +159,15 @@ export default function ArchiveRow({
         <span className="inline-flex items-center justify-center rounded-full bg-[#ebf3fc] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#1e6fbe]">
           {questionCount}
         </span>
+      </td>
+
+      {/* Duration (Section 9.2): minutes for Timed simulation, otherwise Untimed only */}
+      <td className="px-4 py-3 whitespace-nowrap">
+        {row.durationMinutes ? (
+          <span className="font-medium text-[#4f6b84]">{row.durationMinutes} min</span>
+        ) : (
+          <span className="text-[#8fa3b7]">Untimed only</span>
+        )}
       </td>
 
       {/* 9. Status */}

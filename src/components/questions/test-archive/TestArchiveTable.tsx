@@ -54,6 +54,7 @@ export default function TestArchiveTable({
               <th className="px-4 py-3">Type</th>
               <th className="px-4 py-3">Access</th>
               <th className="px-4 py-3">Questions</th>
+              <th className="px-4 py-3">Duration</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Actions</th>
             </tr>
@@ -62,7 +63,7 @@ export default function TestArchiveTable({
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <tr key={i} className="animate-pulse">
-                  {Array.from({ length: 10 }).map((__, j) => (
+                  {Array.from({ length: 12 }).map((__, j) => (
                     <td key={j} className="px-4 py-3.5">
                       <div className="h-3.5 rounded bg-[#e8f0f8]" />
                     </td>
@@ -87,7 +88,7 @@ export default function TestArchiveTable({
               ))
             ) : (
               <tr>
-                <td colSpan={11} className="px-5 py-12 text-center text-sm text-[#8fa3b7]">
+                <td colSpan={12} className="px-5 py-12 text-center text-sm text-[#8fa3b7]">
                   No tests found matching your criteria.
                 </td>
               </tr>
