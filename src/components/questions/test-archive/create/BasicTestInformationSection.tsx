@@ -5,21 +5,22 @@ import {
   QUESTION_YEARS,
   SUBJECTS,
 } from "@/lib/question-system-data";
+import DurationMinutesField from "../DurationMinutesField";
 
 type TestCategory = "Semimatura" | "Matura" | "Entrance Exam";
 
 type BasicInfoState = {
   testTitle: string;
+  testCode: string;
   category: TestCategory;
   year: string;
-  structureType: string;
   subject: string;
   faculty: string;
   department: string;
   testType: string;
   access: string;
-  status: string;
   totalQuestions: string;
+  durationMinutes: string;
 };
 
 type Props = {
@@ -51,6 +52,16 @@ export default function BasicTestInformationSection({ data, onChange }: Props) {
         </div>
 
         <div>
+          <label className="mb-1 block text-xs font-medium text-[#587189]">Test Code</label>
+          <input
+            value={data.testCode}
+            onChange={(e) => onChange("testCode", e.target.value)}
+            className={inputClass}
+            placeholder="e.g. MAT-2025-01 (must be unique)"
+          />
+        </div>
+
+        <div>
           <label className="mb-1 block text-xs font-medium text-[#587189]">Main Category</label>
           <select
             value={data.category}
@@ -75,18 +86,6 @@ export default function BasicTestInformationSection({ data, onChange }: Props) {
                 {y}
               </option>
             ))}
-          </select>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-medium text-[#587189]">Structure Type</label>
-          <select
-            value={data.structureType}
-            onChange={(e) => onChange("structureType", e.target.value)}
-            className={inputClass}
-          >
-            <option value="Official">Official</option>
-            <option value="Additional">Additional</option>
           </select>
         </div>
 
@@ -180,18 +179,6 @@ export default function BasicTestInformationSection({ data, onChange }: Props) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-[#587189]">Status</label>
-          <select
-            value={data.status}
-            onChange={(e) => onChange("status", e.target.value)}
-            className={inputClass}
-          >
-            <option value="Draft">Draft</option>
-            <option value="Published">Published</option>
-          </select>
-        </div>
-
-        <div>
           <label className="mb-1 block text-xs font-medium text-[#587189]">Total Questions</label>
           <input
             type="number"
@@ -202,6 +189,13 @@ export default function BasicTestInformationSection({ data, onChange }: Props) {
             placeholder="e.g. 100"
           />
         </div>
+
+        <DurationMinutesField
+          id="create-test-duration"
+          value={data.durationMinutes}
+          onChange={(value) => onChange("durationMinutes", value)}
+          inputClassName={inputClass}
+        />
       </div>
     </section>
   );

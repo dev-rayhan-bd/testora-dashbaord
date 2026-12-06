@@ -1,8 +1,17 @@
 "use client";
 
+import { parseDurationInput } from "@/lib/test-duration";
+import {
+  getErrorMessage,
+  useCreateTestMutation,
+  type CreateTestBody,
+  type TestExamType,
+} from "@/store/apis";
 import { ChevronLeft, Info } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { toast } from "sonner";
 import BasicTestInformationSection from "./BasicTestInformationSection";
 import PassageIntegrationSection from "./PassageIntegrationSection";
 import PreviewTestStructureSection from "./PreviewTestStructureSection";
@@ -14,34 +23,77 @@ type TestCategory = "Semimatura" | "Matura" | "Entrance Exam";
 
 type FormState = {
   testTitle: string;
+  testCode: string;
   category: TestCategory;
   year: string;
-  structureType: string;
   subject: string;
   faculty: string;
   department: string;
   testType: string;
   access: string;
-  status: string;
   totalQuestions: string;
+  /** Section 9.2: "" = Untimed simulation only. Never auto-filled from the question count. */
+  durationMinutes: string;
 };
 
 const initialState: FormState = {
   testTitle: "",
+  testCode: "",
   category: "Matura",
   year: "2026",
-  structureType: "Official",
   subject: "",
   faculty: "",
   department: "",
   testType: "Additional",
   access: "Premium",
-  status: "Draft",
   totalQuestions: "100",
+  durationMinutes: "",
+};
+
+const EXAM_TYPE_BY_CATEGORY: Record<TestCategory, TestExamType> = {
+  Semimatura: "semi_matura",
+  Matura: "matura",
+  "Entrance Exam": "entrance_exam",
 };
 
 export default function CreateTestPage() {
+  const router = useRouter();
   const [form, setForm] = useState<FormState>(initialState);
+  const [createTest, { isLoading }] = useCreateTestMutation();
+  const [pendingStatus, setPendingStatus] = useState<CreateTestBody["status"] | null>(null);
+
+  const submit = async (status: CreateTestBody["status"]) => {
+    const title = form.testTitle.trim();
+    const testCode = form.testCode.trim();
+    const duration = parseDurationInput(form.durationMinutes);
+
+    if (!title) return void toast.error("Test title is required.");
+    if (!testCode) return void toast.error("Test code is required.");
+    if (!duration.ok) return void toast.error(duration.error);
+
+    const body: CreateTestBody = {
+      title,
+      testCode,
+      examType: EXAM_TYPE_BY_CATEGORY[form.category],
+      year: Number(form.year),
+      testType: form.testType === "Official" ? "official" : "additional",
+      access: form.access === "Free" ? "free" : "premium",
+      status,
+      // Empty field = null = Untimed simulation only (never derived from question count).
+      durationMinutes: duration.value,
+    };
+
+    setPendingStatus(status);
+    try {
+      const response = await createTest(body).unwrap();
+      toast.success(response.message || "Test created successfully.");
+      router.push("/questions/test-archive");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Unable to create test."));
+    } finally {
+      setPendingStatus(null);
+    }
+  };
 
   const updateField = (field: keyof FormState, value: string) => {
     setForm((prev) => {
@@ -128,17 +180,18 @@ export default function CreateTestPage() {
         category={form.category}
         year={form.year}
         access={form.access}
-        status={form.status}
+        status="Set by Save Draft / Publish"
         totalQuestions={form.totalQuestions}
+        durationMinutes={form.durationMinutes}
       />
 
       <section className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#dce7f2] bg-white p-3">
-        <button
-          type="button"
+        <Link
+          href="/questions/test-archive"
           className="rounded-md border border-[#dce7f2] bg-white px-3 py-2 text-xs font-medium text-[#5e768e] hover:bg-[#f8fbff]"
         >
           Cancel
-        </button>
+        </Link>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -148,9 +201,11 @@ export default function CreateTestPage() {
           </button>
           <button
             type="button"
-            className="rounded-md border border-[#d6e5f4] bg-[#eaf2fb] px-3 py-2 text-xs font-medium text-[#4d93d9] hover:bg-[#dbeafa]"
+            disabled={isLoading}
+            onClick={() => void submit("draft")}
+            className="rounded-md border border-[#d6e5f4] bg-[#eaf2fb] px-3 py-2 text-xs font-medium text-[#4d93d9] hover:bg-[#dbeafa] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Save Draft
+            {pendingStatus === "draft" ? "Saving..." : "Save Draft"}
           </button>
           <button
             type="button"
@@ -160,9 +215,11 @@ export default function CreateTestPage() {
           </button>
           <button
             type="button"
-            className="rounded-md bg-[#2f86d8] px-3 py-2 text-xs font-medium text-white hover:bg-[#2a78c6]"
+            disabled={isLoading}
+            onClick={() => void submit("published")}
+            className="rounded-md bg-[#2f86d8] px-3 py-2 text-xs font-medium text-white hover:bg-[#2a78c6] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Publish Test
+            {pendingStatus === "published" ? "Publishing..." : "Publish Test"}
           </button>
         </div>
       </section>

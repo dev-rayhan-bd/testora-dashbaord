@@ -522,7 +522,7 @@ export default function QuestionBankPage() {
                         <Eye className="h-3.5 w-3.5" />
                       </button>
                       <Link
-                        href="/questions/question-bank/add"
+                        href={`/questions/question-bank/${row._id}/edit`}
                         aria-label="Edit question"
                         className="rounded p-1 hover:bg-[#f3f7fb] hover:text-[#2f86d8]"
                       >

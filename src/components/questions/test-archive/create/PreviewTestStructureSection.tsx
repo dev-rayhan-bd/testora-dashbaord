@@ -1,3 +1,5 @@
+import { formatDuration, parseDurationInput } from "@/lib/test-duration";
+
 type Props = {
   title: string;
   category: string;
@@ -5,6 +7,7 @@ type Props = {
   access: string;
   status: string;
   totalQuestions: string;
+  durationMinutes: string;
 };
 
 export default function PreviewTestStructureSection({
@@ -14,7 +17,10 @@ export default function PreviewTestStructureSection({
   access,
   status,
   totalQuestions,
+  durationMinutes,
 }: Props) {
+  const parsedDuration = parseDurationInput(durationMinutes);
+
   return (
     <section className="rounded-lg border border-[#dce7f2] bg-white p-4">
       <h3 className="text-sm font-semibold text-[#3f5f7a]">Preview Test Structure</h3>
@@ -46,6 +52,12 @@ export default function PreviewTestStructureSection({
         <div className="rounded-md border border-[#dce7f2] bg-[#f8fbff] p-2.5">
           <p className="text-[10px] text-[#90a3b6]">Status</p>
           <p className="text-xs font-medium text-[#4f6d87]">{status}</p>
+        </div>
+        <div className="rounded-md border border-[#dce7f2] bg-[#f8fbff] p-2.5">
+          <p className="text-[10px] text-[#90a3b6]">Exam Duration</p>
+          <p className="text-xs font-medium text-[#4f6d87]">
+            {parsedDuration.ok ? formatDuration(parsedDuration.value) : "Invalid duration"}
+          </p>
         </div>
       </div>
 

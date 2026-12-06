@@ -1,7 +1,15 @@
 "use client";
 
 import { passageEntityFields } from "@/lib/passages-data";
-import { getErrorMessage, useCreatePassageMutation, useGetPassagesQuery } from "@/store/apis";
+import { imageFromServer, MB, type ImageFieldState } from "@/lib/image-field";
+import {
+  getErrorMessage,
+  useCreatePassageMutation,
+  useGetPassagesQuery,
+  useUpdatePassageMutation,
+  type PassageItem,
+} from "@/store/apis";
+import ImageReplaceField from "../ImageReplaceField";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -218,24 +226,45 @@ function AddPassageModal({ open, onClose }: { open: boolean; onClose: () => void
   );
 }
 
-function UpdatePassageModal({
-  open,
-  onClose,
-  passageId,
-}: {
-  open: boolean;
-  onClose: () => void;
-  passageId: string | null;
-}) {
-  if (!open || !passageId) return null;
+/** Mount with `key={passage._id}` so the form re-initialises from the latest cached passage. */
+function UpdatePassageModal({ passage, onClose }: { passage: PassageItem; onClose: () => void }) {
+  const [updatePassage, { isLoading }] = useUpdatePassageMutation();
+  const [passageCode, setPassageCode] = useState(passage.passageCode);
+  const [title, setTitle] = useState(passage.title);
+  const [content, setContent] = useState(passage.content);
+  const [isActive, setIsActive] = useState(passage.isActive);
+  const [image, setImage] = useState<ImageFieldState>(() =>
+    imageFromServer(passage.passageImageUrl)
+  );
+
+  const handleSave = async () => {
+    try {
+      const response = await updatePassage({
+        passageId: passage._id,
+        ...(passageCode !== passage.passageCode && { passageCode }),
+        ...(title !== passage.title && { title }),
+        ...(content !== passage.content && { content }),
+        ...(isActive !== passage.isActive && { isActive }),
+        passageImage: image.file,
+        removePassageImage: image.remove && !!image.serverUrl,
+      }).unwrap();
+
+      // The mutation writes the server's passage (new passageImageUrl or null) into the list
+      // cache; closing unmounts this modal, which revokes any local preview URL.
+      toast.success(response.message || "Passage updated successfully.");
+      onClose();
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Unable to update passage."));
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2d4056]/30 p-4">
-      <div className="w-full max-w-xl rounded-2xl border border-[#dce7f2] bg-white">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#dce7f2] bg-white">
         <div className="flex items-start justify-between border-b border-[#e6edf5] px-5 py-4">
           <div>
             <h3 className="text-xl font-semibold text-[#2f3f52]">Update Passage</h3>
-            <p className="text-xs text-[#8ea1b4]">{passageId}</p>
+            <p className="text-xs text-[#8ea1b4]">{passage.passageCode}</p>
           </div>
           <button
             type="button"
@@ -247,17 +276,68 @@ function UpdatePassageModal({
           </button>
         </div>
 
-        <div className="px-5 py-4 text-sm text-[#5e768e]">
-          Update flow is ready for the future endpoint.
+        <div className="space-y-4 px-5 py-4">
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-[#4f6d87]">Passage Code</span>
+            <input
+              value={passageCode}
+              onChange={(e) => setPassageCode(e.target.value)}
+              className="h-10 w-full rounded-md border border-[#dce7f2] px-3 text-sm outline-none"
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-[#4f6d87]">Title</span>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="h-10 w-full rounded-md border border-[#dce7f2] px-3 text-sm outline-none"
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-[#4f6d87]">Content</span>
+            <textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              className="min-h-28 w-full rounded-md border border-[#dce7f2] px-3 py-2 text-sm outline-none"
+            />
+          </label>
+
+          <label className="flex items-center gap-2 text-sm text-[#4f6d87]">
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+              className="h-4 w-4 accent-[#2f86d8]"
+            />
+            Active
+          </label>
+
+          <ImageReplaceField
+            label="Passage Image"
+            value={image}
+            onChange={setImage}
+            maxBytes={5 * MB}
+            disabled={isLoading}
+          />
         </div>
 
-        <div className="flex justify-end border-t border-[#e6edf5] px-5 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-[#e6edf5] px-5 py-3">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-[#d4e2ef] px-4 py-2 text-sm text-[#556f88] hover:bg-[#f5f9fd]"
+            className="rounded-md px-4 py-2 text-sm font-medium text-[#6f8194] hover:bg-[#f5f9fd]"
           >
-            Close
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={isLoading || !passageCode.trim() || !title.trim()}
+            onClick={() => void handleSave()}
+            className="rounded-md bg-[#2f86d8] px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isLoading ? "Saving..." : "Save Changes"}
           </button>
         </div>
       </div>
@@ -280,6 +360,10 @@ export default function PassagesPage() {
     if (!isError) return;
     toast.error(getErrorMessage(error, "Unable to load passages."));
   }, [error, isError]);
+
+  const editingPassage = editId
+    ? (data?.data?.find((passage) => passage._id === editId) ?? null)
+    : null;
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -419,7 +503,13 @@ export default function PassagesPage() {
       />
 
       <AddPassageModal open={openAdd} onClose={() => setOpenAdd(false)} />
-      <UpdatePassageModal open={!!editId} passageId={editId} onClose={() => setEditId(null)} />
+      {editingPassage && (
+        <UpdatePassageModal
+          key={editingPassage._id}
+          passage={editingPassage}
+          onClose={() => setEditId(null)}
+        />
+      )}
     </div>
   );
 }

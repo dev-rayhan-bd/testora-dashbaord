@@ -10,7 +10,16 @@ export type TestArchiveRow = {
   access: "Free" | "Premium";
   questions: number;
   status: TestArchiveStatus;
+  /** Section 9.2: null = Untimed simulation only. */
+  durationMinutes: number | null;
 };
+
+/** Backend examType → display category. Accepts current and legacy values ("provime"). */
+export function examTypeToCategory(examType: string): TestArchiveRow["category"] {
+  if (examType === "entrance_exam" || examType === "provime") return "Entrance Exam";
+  if (examType === "matura") return "Matura";
+  return "Semimatura";
+}
 
 export const testArchiveRows: TestArchiveRow[] = [
   {
@@ -23,6 +32,7 @@ export const testArchiveRows: TestArchiveRow[] = [
     access: "Free",
     questions: 100,
     status: "Published",
+    durationMinutes: null,
   },
   {
     id: "T-002",
@@ -34,6 +44,7 @@ export const testArchiveRows: TestArchiveRow[] = [
     access: "Free",
     questions: 100,
     status: "Published",
+    durationMinutes: null,
   },
   {
     id: "T-003",
@@ -45,6 +56,7 @@ export const testArchiveRows: TestArchiveRow[] = [
     access: "Premium",
     questions: 80,
     status: "Published",
+    durationMinutes: null,
   },
   {
     id: "T-004",
@@ -56,6 +68,7 @@ export const testArchiveRows: TestArchiveRow[] = [
     access: "Free",
     questions: 90,
     status: "Draft",
+    durationMinutes: null,
   },
   {
     id: "T-005",
@@ -67,6 +80,7 @@ export const testArchiveRows: TestArchiveRow[] = [
     access: "Premium",
     questions: 60,
     status: "Published",
+    durationMinutes: null,
   },
   {
     id: "T-006",
@@ -78,6 +92,7 @@ export const testArchiveRows: TestArchiveRow[] = [
     access: "Free",
     questions: 100,
     status: "Published",
+    durationMinutes: null,
   },
 ];
 

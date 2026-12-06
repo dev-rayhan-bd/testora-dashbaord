@@ -1,4 +1,5 @@
 import type { TestArchiveRow } from "@/lib/test-archive-data";
+import { formatDuration } from "@/lib/test-duration";
 import { cn } from "@/lib/utils";
 import { Copy, Eye, Pencil, Trash2 } from "lucide-react";
 
@@ -20,7 +21,13 @@ function typeClass(type: TestArchiveRow["type"]) {
     : "border-[#d6e5f4] bg-[#eaf2fb] text-[#4d93d9]";
 }
 
-export default function ArchiveRow({ row, serialNumber }: { row: TestArchiveRow; serialNumber: number }) {
+type Props = {
+  row: TestArchiveRow;
+  serialNumber: number;
+  onEdit?: (id: string) => void;
+};
+
+export default function ArchiveRow({ row, serialNumber, onEdit }: Props) {
   return (
     <tr className="border-b border-[#ecf2f8] text-xs text-[#5e768e] last:border-b-0 hover:bg-[#f8fbff]">
       <td className="px-4 py-2.5 font-semibold text-[#2f86d8]">{serialNumber}</td>
@@ -39,6 +46,13 @@ export default function ArchiveRow({ row, serialNumber }: { row: TestArchiveRow;
         </span>
       </td>
       <td className="px-4 py-2.5">{row.questions}</td>
+      <td className="px-4 py-2.5">
+        {row.durationMinutes === null ? (
+          <span className="text-[#90a3b6]">{formatDuration(null)}</span>
+        ) : (
+          formatDuration(row.durationMinutes)
+        )}
+      </td>
       <td className="px-4 py-2.5">
         <span
           className={cn(
@@ -62,6 +76,7 @@ export default function ArchiveRow({ row, serialNumber }: { row: TestArchiveRow;
           <button
             type="button"
             aria-label="Edit test"
+            onClick={() => onEdit?.(row.id)}
             className="rounded p-1 hover:bg-[#f3f7fb] hover:text-[#2f86d8]"
           >
             <Pencil className="h-3.5 w-3.5" />
